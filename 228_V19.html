@@ -759,227 +759,341 @@ function v15BeatArt(key,id){const m={'VER-02':['F1-4'],'SCH-05':['F3-9','F3-10']
 function v15Sources(key){const data=D03_NARRATIVES[key];const chapters=DRAFT_CHAPTERS[key]||[];let rows=[...(data?.beats||[]).map(b=>[b.title,b.source,b.url]),...chapters.flatMap(c=>c.lines.filter(x=>/^資料來源|^資料依據/.test(x)).map(x=>[c.title,x,'']))];rows.push(...Object.entries(THEME_BASE.readings).filter(([id,r])=>key==='school'?id.startsWith('school-'):key==='people'?/^(person-|family-|recognition|commemoration)/.test(id):key==='memory'?id.startsWith('memory'):id==='interpretation').map(([id,r])=>[r.title,r.source,'']));if(key==='version')rows.push(...D02_BOOKS.map(b=>[b.title,b.source,'']),['二二八之後的我們','二二八事件紀念基金會・教材發展','https://www.228.org.tw/exhibitions/regular/2021-06-25'],['課綱中的二二八事件','台灣教會公報・2020年講座報導','https://tcnn.org.tw/archives/67899'],['社會領域課綱審議','教育部・2018年課審會','https://www.edu.tw/News_Content.aspx?n=9E7AC85F1954DDA8&s=AE9CDA75451185DA&sms=169B8E91BB75571F'],['十二年國教社會領綱','國家教育研究院・2018年發布公告','https://www.naer.edu.tw/PageDoc/Detail?fid=55&id=1291'],['歷史課程分域','國家教育研究院・2018年10月25日','https://www.naer.edu.tw/PageDoc/Detail?fid=15&id=138']);if(key==='school')rows.push(...D03_CAMPUSES.map(c=>[c[0],'二二八事件真相與轉型正義研究報告，上冊第10章 '+c[4],'']));if(key==='people')rows.push(...E05_RECORDS.map(r=>[r.name,r.source,'']));const esc=StoryArt.esc;let d=document.getElementById('v15Sources');if(!d){d=document.createElement('dialog');d.id='v15Sources';document.body.append(d)}d.innerHTML=`<header><h2>展覽資料</h2><button aria-label="關閉">×</button></header><section><p>本島的閱讀與史料索引。</p>${rows.map(r=>`<p><b>${esc(r[0])}</b><br>${esc(r[1]||'')}${r[2]?` <a href="${esc(r[2])}" target="_blank" rel="noopener">原頁 ›</a>`:''}</p>`).join('')}<button id="v15Archive">史料與文物圖鑑 ›</button></section>`;d.querySelector('header button').onclick=()=>d.close();d.querySelector('#v15Archive').onclick=()=>{d.close();readerArchiveGallery()};d.showModal()}
 
 go('intro'); // RC1 reader build: designer-only studio initialization disabled.
-</script><!-- 集章系統附加模組：插在現有頁面 </body> 之前即可，不改動原本程式 -->
+</script><!-- 集章系統附加模組（百合版）：插在現有頁面 </body> 之前即可，不改動原本程式 -->
 <style id="stamp-addon">
-/* 手機版：貼右側邊緣的小書籤，避開原站頂部 HUD 和底部操作列 */
 #stBadge{position:fixed;right:0;top:58%;z-index:2147483000;background:#102e40;color:#f7eedb;border:1px solid #f7eedb88;border-right:0;border-radius:10px 0 0 10px;padding:10px 8px 10px 10px;padding-right:max(8px,env(safe-area-inset-right));min-width:44px;min-height:44px;font:600 13px/1.3 "Noto Serif TC","PMingLiU",serif;cursor:pointer;box-shadow:-2px 3px 10px #0005;writing-mode:vertical-rl;letter-spacing:.1em}
 #stBadge[hidden]{display:none}
-#stToast{position:fixed;inset:auto;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));white-space:nowrap;transform:translateX(-50%);margin:0;border:0;background:#b33e20;color:#fff;padding:10px 18px;border-radius:6px;font:14px "Noto Serif TC",serif;z-index:2147483001;display:none}
-#stToast.show{display:block}
-/* border-box + 100%：寬度含內距、以可見視窗為準，不靠瀏覽器預設上限 */
-#stDlg{box-sizing:border-box;width:calc(100% - 24px);max-width:520px;inset:0;margin:auto;max-height:88dvh;overscroll-behavior:contain;overflow:auto;border:1px solid #b7a689;border-radius:6px;padding:20px;background:#f7eedb;color:#211e1a;font-family:"Noto Serif TC","PMingLiU",serif}
+#stToast{position:fixed;inset:auto;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(92vw,460px);margin:0;border:0;background:#102e40;color:#f7eedb;padding:12px 18px;border-radius:6px;font:14px/1.7 "Noto Serif TC",serif;text-align:center;box-shadow:0 6px 20px #0006;z-index:2147483001;display:none;overflow:visible}
+#stToast.show{display:flex;align-items:center;gap:12px;text-align:left;animation:stToastIn .6s cubic-bezier(.22,1,.36,1) both}
+#stToast.leaving{animation:stToastOut .4s ease-in both}
+#stBadge.got{animation:stBadgeGot 1.1s ease-in-out 2}
+@keyframes stToastOut{to{opacity:0;transform:translate(-50%,0) translate(30%,-40px) scale(.55)}}
+@keyframes stBadgeGot{50%{background:#b33e20;box-shadow:-2px 3px 10px #0005,0 0 0 4px #d9a44166}}
+#stToast .st-tl{flex:none;width:44px;height:44px;border-radius:50%;background:#fffaf0;border:2px solid #b33e20;display:grid;place-items:center;animation:stStampIcon .8s 1.1s both,stInk 1.2s ease-out 1.58s}
+#stToast .st-tl svg{width:34px}
+/* 新蓋的格子：停頓後只有百合從上方落下；落下那一刻（1.75s）格子的邊框、底色、名字才一起亮，之前維持未點亮 */
+.st-slot.fresh{animation:stCellLit .15s ease-out 1.73s both,stThud .3s ease-out 1.73s,stInk 1.2s ease-out 1.73s}
+.st-lw{display:grid;width:62%;max-width:72px}.st-lw>svg,.st-lb>*{grid-area:1/1}.st-slot .st-lw svg{width:100%;max-width:none}
+.st-slot.fresh .st-drop{opacity:1;filter:none;animation:stDrop .8s 1.25s both}
+.st-lb{display:grid}
+.st-slot.fresh .st-gone{animation:stHide 0s 1.73s both}.st-slot.fresh .st-come{animation:stShow 0s 1.73s both}
+@keyframes stCellLit{from{border:1px dashed #cdbf9f;background:transparent;color:#9e8f76}to{border:1px solid #b33e20;background:#fff;color:#b33e20}}
+@keyframes stShow{from{visibility:hidden}to{visibility:visible}}
+@keyframes stHide{from{visibility:visible}to{visibility:hidden}}
+/* 落章：先加速落下（ease-in），接觸後減速壓實（ease-out）；每段各自指定曲線，動作才不會在中途頓一下 */
+/* 落章：一出現就浮在上方（放大＋影子），加速落下、影子收小，撞上時壓扁再回彈 */
+@keyframes stDrop{0%{opacity:0;transform:translateY(-16px) scale(1.75) rotate(-10deg);filter:drop-shadow(0 22px 10px #0003);animation-timing-function:linear}12%{opacity:1;transform:translateY(-15px) scale(1.7) rotate(-9deg);filter:drop-shadow(0 20px 10px #0003);animation-timing-function:cubic-bezier(.6,0,.95,.5)}60%{transform:scale(.9) rotate(0);filter:drop-shadow(0 1px 1px #0002);animation-timing-function:cubic-bezier(.2,.6,.4,1)}80%{transform:scale(1.04)}100%{transform:none;filter:drop-shadow(0 0 0 #0000)}}
+/* 撞擊：格子被壓一下 */
+@keyframes stStampIcon{0%{opacity:0;transform:translateY(-12px) scale(1.6) rotate(-16deg);filter:drop-shadow(0 16px 8px #0005);animation-timing-function:linear}12%{opacity:1;transform:translateY(-11px) scale(1.55) rotate(-15deg);filter:drop-shadow(0 15px 8px #0005);animation-timing-function:cubic-bezier(.6,0,.95,.5)}60%{transform:scale(.9) rotate(-8deg);filter:drop-shadow(0 1px 1px #0003);animation-timing-function:cubic-bezier(.2,.6,.4,1)}80%{transform:scale(1.04) rotate(-8deg)}100%{transform:rotate(-8deg);filter:drop-shadow(0 0 0 #0000)}}
+@keyframes stThud{40%{transform:scale(.96)}}
+/* 提示框置中靠 translateX(-50%)，所以進場用自己的版本，不能共用 stIn */
+@keyframes stToastIn{from{opacity:0;transform:translate(-50%,18px) scale(.92)}to{opacity:1;transform:translate(-50%,0)}}
+/* 蓋章：從上方放大落下、壓過頭再回彈，最後留一圈朱紅印泥暈開 */
+@keyframes stInk{0%{box-shadow:0 0 0 0 #b33e2055}100%{box-shadow:0 0 0 10px #b33e2000}}
+#stDlg{box-sizing:border-box;width:calc(100% - 24px);max-width:460px;inset:0;margin:auto;max-height:92dvh;overscroll-behavior:contain;overflow:auto;border:1px solid #b7a689;border-radius:6px;padding:18px;background:#f7eedb;color:#211e1a;font-family:"Noto Serif TC","PMingLiU",serif}
 #stDlg::backdrop{background:#102e40cc}
-#stDlg h2{margin:0 0 6px;font-size:22px}
-#stDlg .st-msg{font-size:14px;line-height:1.7;color:#4d4436;margin:0 0 14px}
-.st-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.st-slot{text-align:center;background:#fffaf0;border:1px solid #d8c9a7;border-radius:6px;padding:10px 4px}
-.st-mark{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;border:2px dashed #b7a689;color:#b7a689;font:700 22px serif}
-.st-slot.got .st-mark{border:3px double #b33e20;color:#b33e20;transform:rotate(-8deg)}
-.st-slot small{display:block;font-size:11px;line-height:1.4;color:#655c4d;margin-top:6px}
-.st-titles{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.st-titles label{border:1px solid #b7a689;border-radius:999px;padding:3px 12px;font-size:14px;cursor:pointer;background:#fffaf0}
-.st-act{background:#b33e20;color:#fff;border:0;border-radius:4px;padding:10px 18px;font:inherit;cursor:pointer;margin:4px 6px 4px 0;min-height:44px}
+/* 節奏：卡片 .75s 彈出 → 停 .5s → 蓋章 */
+#stDlg[open]{animation:stIn .75s cubic-bezier(.22,1,.36,1) both!important}
+#stDlg[open]::backdrop{animation:stBgIn .75s ease both!important}
+#stDlg.closing{animation:stOut .34s ease-in both!important}
+#stDlg.closing::backdrop{animation:stBgOut .34s ease-in both!important}
+@keyframes stIn{from{opacity:0;transform:translateY(18px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes stOut{to{opacity:0;transform:translate(32%,6%) scale(.55)}}
+@keyframes stBgIn{from{opacity:0}}
+@keyframes stBgOut{to{opacity:0}}
+#stDlg .st-msg{font-size:14px;line-height:1.8;color:#4d4436;margin:0 0 14px;white-space:pre-line}
+.st-card{perspective:1400px;aspect-ratio:4/5;margin:0 auto;max-width:400px}
+.st-inner{position:relative;width:100%;height:100%;transition:transform .9s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
+.st-card.flipped .st-inner{transform:rotateY(180deg)}
+.st-face{position:absolute;inset:0;box-sizing:border-box;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:8px;background:#fffaf0;border:1px solid #d8c9a7;padding:16px;display:flex;flex-direction:column;overflow:hidden}
+.st-back{transform:rotateY(180deg);align-items:center;text-align:center;background:#102e40;color:#f7eedb;border-color:#102e40}
+.st-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #d8c9a7;padding-bottom:8px;margin-bottom:12px}
+.st-head b{font-size:19px}.st-no{font:600 13px/1 ui-monospace,monospace;letter-spacing:.08em;color:#b33e20}
+.st-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}
+.st-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px dashed #cdbf9f;border-radius:6px;font-size:13px;color:#9e8f76}
+.st-slot svg{width:62%;max-width:72px;opacity:.35;filter:grayscale(1)}
+.st-slot.got{border:1px solid #b33e20;color:#b33e20;background:#fff}
+.st-slot.got svg{opacity:1;filter:none}
+.st-status{margin:12px 0 0;text-align:center;font-size:14px;color:#4d4436}
+.st-card.done:not(.flipped){cursor:pointer}
+.st-card.done:not(.flipped) .st-front{box-shadow:0 0 18px 4px #f3d58a}
+.st-card.done:not(.flipped) .st-front{animation:stGlow 2.6s ease-in-out infinite,stNudge 3.6s ease-in-out 2.6s infinite}.st-card.done:not(.flipped) .st-status{animation:stFade 2.6s ease-in-out infinite;color:#b33e20;font-weight:600}
+/* 掀角提示放在正面那層：放在 .st-inner 上會讓點擊時的翻面轉場被跳過 */
+.st-card.done:not(.flipped) .st-slot:last-child svg:not(.st-gone){animation:stBreath 2.6s ease-in-out 2.4s infinite}
+.st-card.done:not(.flipped) .st-slot.fresh:last-child .st-drop{animation:stDrop .8s 1.25s both,stBreath 2.6s ease-in-out 2.4s infinite}
+/* 原站在「減少動態效果」下用 * 規則把全站動畫歸零；集章卡的動畫是體驗的一部分，這裡用較高權重寫回 */
+#stToast.show{animation-duration:.6s!important}
+#stToast.show.leaving{animation-duration:.4s!important}
+#stBadge.got{animation-duration:1.1s!important}
+#stToast .st-tl{animation-duration:.8s,1.2s!important}
+#stDlg .st-slot.fresh{animation-duration:.15s,.3s,1.2s!important}
+#stDlg .st-slot.fresh .st-drop{animation-duration:.8s!important}
+#stDlg .st-card.done:not(.flipped) .st-front{animation-duration:2.6s,3.6s!important}
+#stDlg .st-card.done:not(.flipped) .st-status,#stDlg .st-card.done:not(.flipped) .st-slot:last-child svg:not(.st-gone){animation-duration:2.6s!important}
+#stDlg .st-card.done:not(.flipped) .st-slot.fresh:last-child .st-drop{animation-duration:.8s,2.6s!important}
+#stDlg .st-inner{transition:transform .9s cubic-bezier(.3,.7,.3,1)!important}
+@keyframes stGlow{0%,100%{box-shadow:0 0 0 1px #d9a44166,0 0 10px 2px #d9a44144}50%{box-shadow:0 0 0 2px #d9a441,0 0 28px 8px #d9a441aa}}
+/* 每輪先靜止，再像要翻開一樣掀起一角後放下 */
+@keyframes stNudge{0%,62%,100%{transform:none}74%{transform:rotateY(-16deg)}86%{transform:rotateY(3deg)}}
+@keyframes stBreath{50%{transform:scale(1.1)}}
+@keyframes stFade{50%{opacity:.55}}
+.st-back svg{width:72%;flex:1;min-height:0}
+.st-back p{margin:8px 0 0;font-size:14px;line-height:1.8}
+.st-back small{font:12px ui-monospace,monospace;letter-spacing:.08em;opacity:.7;margin-top:6px}
+.st-act{display:block;margin:14px auto 0;background:#b33e20;color:#fff;border:0;border-radius:4px;padding:10px 20px;font:inherit;cursor:pointer;min-height:44px}
+.st-act[disabled]{opacity:.5}
 .st-ghost{background:none;border:1px solid #9e8f76;color:#4d4436;border-radius:4px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
-#stPreview{display:block;width:100%;max-width:320px;margin:12px 0;border-radius:4px;box-shadow:0 4px 14px #0003}
+#stPreview{display:block;width:100%;max-width:320px;margin:12px auto 0;border-radius:4px;box-shadow:0 4px 14px #0003}
+#stNote{font-size:13px;color:#4d4436;text-align:center;margin:8px 0 0}
 </style>
 <script>
 (() => {
-  // 印章放在哪：find() 回傳要放印章的容器，找不到代表讀者還沒走到那裡
   const q = s => document.querySelector(s);
   const theme = id => q(`#themeHost[data-theme="${id}"]`)?.shadowRoot?.querySelector('#view');
-  const CORNER = 'position:absolute;z-index:5;';
-  const INLINE = 'display:block;margin:24px auto;';
-  const EGGS = [
-    { id:'guide',   ch:'導', name:'策展導讀', hint:'主展場：跟著策展導讀走一段',     find:() => q('#guideVisual'),              pos:CORNER + 'right:12px;top:12px' },
-    { id:'map',     ch:'地', name:'自由探索', hint:'主展場：自由探索地圖的右上角',     find:() => q('#mapspace'),                 pos:CORNER + 'right:12px;top:12px' },
-    { id:'day',     ch:'日', name:'同一天',   hint:'主展場：打開某一天，讀到最後',   find:() => q('#d07DayDialog[open] article'), pos:INLINE },
-    { id:'version', ch:'書', name:'課本',     hint:'不同版本的 228：讀到最後',       find:() => theme('version'),               pos:INLINE },
-    { id:'school',  ch:'校', name:'校園',     hint:'228 與校園：讀到最後',           find:() => theme('school'),                pos:INLINE },
-    { id:'people',  ch:'名', name:'名字',     hint:'記得受難者：讀到最後',           find:() => theme('people'),                pos:INLINE },
+  // 6 朵百合，順序即卡面空位順序。end() 回傳「讀到最後」要放偵測點的容器；start 由前導結束觸發
+  const FLOWERS = [
+    { id:'start',   name:'啟程', msg:'你已拾起第一朵『啟程之花』。\n記憶島嶼裡還散落著五朵百合。走完每一段故事，集滿六朵，為群島翻開80年後的紀念花束吧！集章卡已為你收進『探索指南』，旅途中隨時都能查看進度。' },
+    { id:'witness', name:'見證', msg:'謝謝你停下來，直視這段曾被抹去的時間。' },
+    { id:'think',   name:'思辨', msg:'在不同說法與脈絡之間，謝謝你願意一起對照、慢慢理解。', end:() => theme('version') },
+    { id:'youth',   name:'青春', msg:'那些未竟的青春，因為你的傾聽而沒有被留在原地。', end:() => theme('school') },
+    { id:'watch',   name:'守望', msg:'每個被唸出口的名字，都在時間裡重新有了重量。', end:() => theme('people') },
+    // ponytail: 228故事島（memory）在 V19 被原作者隱藏，入口開放前這朵拿不到；開放後自動生效
+    { id:'live',    name:'共生', msg:'六朵百合已齊聚。回到『探索指南』，翻開這束屬於80年後的紀念花束。', end:() => theme('memory') },
   ];
-  const TITLES = ['群島探索者', '記憶守護者', '歷史見證者', '和平傳遞者'];
-  const KEY = '228_80_stamps';
+  const N = FLOWERS.length;
+  const KEY = '228_80_lilies';
+  // 測試模式：網址加 ?lilytest，卡片會多一顆「點亮下一朵」按鈕（228故事島未開放前，第 6 朵只能這樣測）
+  const TEST = new URLSearchParams(location.search).has('lilytest');
   const SITE = 'ke22.github.io/228_80';
+  const BACK_TEXT = ['走過80年，為過去獻花，緬懷不忘。', '我已完成228記憶群島之旅，', '邀請你一起見證、在此共生。'];
 
-  // localStorage 讀回來的值一律當不可信：只收白名單內的印章 ID
+  // localStorage 讀回來的值一律當不可信：只收白名單內的 ID
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY)) || {};
-      const ok = new Set(EGGS.map(e => e.id));
+      const ok = new Set(FLOWERS.map(f => f.id));
       return {
         card: s.card === true,
         found: Array.isArray(s.found) ? [...new Set(s.found.filter(id => ok.has(id)))] : [],
+        no: Number.isInteger(s.no) && s.no > 0 && s.no < 1e6 ? s.no : null,
+        flipped: s.flipped === true,
         doneAt: Number.isFinite(s.doneAt) ? s.doneAt : null,
       };
-    } catch { return { card:false, found:[], doneAt:null }; } // 讀者關閉網站資料時照樣能玩，只是不存進度
+    } catch { return { card:false, found:[], no:null, flipped:false, doneAt:null }; }
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
   let st = load();
-  const done = () => st.found.length === EGGS.length;
+  let fresh = null; // 最新蓋上、還沒在卡片上演過蓋章動畫的那朵
+  const has = id => st.found.includes(id);
+  const done = () => st.found.length === N;
+  // ponytail: 沒有後端，編號是隨機 6 碼而非真正的流水號；要真流水號得接計數 API
+  const serial = () => 'NO. ' + String(st.no).padStart(6, '0');
+
+  // ---------- 百合 ----------
+  const lilyG = (fill, stroke) =>
+    `<g fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round">`
+    + [0, 120, 240].map(a => `<path transform="rotate(${a + 60})" d="M0-4C8-14 9-28 0-40C-9-28-8-14 0-4Z"/>`).join('')
+    + [0, 120, 240].map(a => `<path transform="rotate(${a})" d="M0-4C10-14 12-32 0-47C-12-32-10-14 0-4Z"/>`).join('')
+    + `</g><g stroke="#c9a227" stroke-width="1.6" fill="#b5651d">`
+    + [30, 90, 150, 210, 270, 330].map(a => `<g transform="rotate(${a})"><line y2="-19"/><ellipse cy="-21" rx="2" ry="3.5" stroke="none"/></g>`).join('')
+    + `</g><circle r="5" fill="#c9a227"/>`;
+  const LILY = `<svg viewBox="-50 -50 100 100" aria-hidden="true">${lilyG('#fffaf0', '#b7a689')}</svg>`;
+  // 花束：六朵百合 + 莖葉 + 朱紅緞帶
+  const HEADS = [[150,78,1.05,0],[92,112,.92,-18],[208,112,.92,18],[52,170,.8,-32],[248,170,.8,32],[150,160,.98,12]];
+  function bouquetSVG(w, h) {
+    const stems = HEADS.map(([x, y]) => `<path d="M${x} ${y + 30}Q${(x + 150) / 2} ${y + 120} 150 300" fill="none" stroke="#5f7a4e" stroke-width="4"/>`).join('');
+    const leaves = '<path d="M150 280C110 250 80 255 62 238C92 236 122 248 150 268Z" fill="#6f8b5a"/><path d="M150 280C190 250 220 255 238 238C208 236 178 248 150 268Z" fill="#6f8b5a"/>';
+    const heads = HEADS.map(([x, y, s, r]) => `<g transform="translate(${x} ${y}) scale(${s}) rotate(${r})">${lilyG('#fffaf0', '#b7a689')}</g>`).join('');
+    const ribbon = '<g fill="#b33e20"><path d="M150 292C128 270 104 276 108 292C104 308 128 314 150 292Z"/><path d="M150 292C172 270 196 276 192 292C196 308 172 314 150 292Z"/><path d="M146 294L126 346 138 342 148 352 152 296Z"/><path d="M154 294L174 346 162 342 152 352 148 296Z"/><circle cx="150" cy="292" r="8"/></g>';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360"${w ? ` width="${w}" height="${h}"` : ''} aria-hidden="true">${stems}${leaves}${heads}${ribbon}</svg>`;
+  }
 
   // ---------- UI 外框 ----------
   const badge = Object.assign(document.createElement('button'), { id:'stBadge', type:'button', hidden:true });
   const toastEl = Object.assign(document.createElement('div'), { id:'stToast', role:'status' });
-  toastEl.setAttribute('popover', 'manual'); // 進 top layer，才不會被「同一天」那類 modal 蓋住
+  toastEl.setAttribute('popover', 'manual'); // 進 top layer，才不會被 modal 蓋住
   const dlg = Object.assign(document.createElement('dialog'), { id:'stDlg' });
   dlg.setAttribute('aria-label', '集章卡');
   document.body.append(badge, toastEl, dlg);
   badge.onclick = () => openCard();
+  // 關閉時先播「收納」動畫再真正關掉；Esc 也走同一條路
+  function closeCard() {
+    if (!dlg.open || dlg.classList.contains('closing')) return;
+    dlg.classList.add('closing');
+    closeCard.h = setTimeout(() => { dlg.close(); dlg.classList.remove('closing'); }, 340);
+  }
+  dlg.addEventListener('cancel', e => { e.preventDefault(); closeCard(); });
 
-  function toast(msg) {
-    toastEl.textContent = msg;
+  function toast(msg, ms = 4200) {
+    const icon = Object.assign(document.createElement('span'), { className:'st-tl', innerHTML:LILY });
+    const text = document.createElement('span'); text.textContent = msg;
+    toastEl.replaceChildren(icon, text);
+    toastEl.classList.remove('show', 'leaving'); void toastEl.offsetWidth; // 重新觸發動畫
     try { toastEl.hidePopover(); toastEl.showPopover(); } catch {}
     toastEl.classList.add('show');
-    clearTimeout(toast.h);
-    toast.h = setTimeout(() => { toastEl.classList.remove('show'); try { toastEl.hidePopover(); } catch {} }, 2400);
+    clearTimeout(toast.h); clearTimeout(toast.h2);
+    // 停留後淡出、縮向右側書籤（收納），書籤再亮兩下表示收進去了
+    toast.h = setTimeout(() => {
+      toastEl.classList.add('leaving');
+      toast.h2 = setTimeout(() => {
+        toastEl.classList.remove('show', 'leaving'); try { toastEl.hidePopover(); } catch {}
+        badge.classList.remove('got'); void badge.offsetWidth; badge.classList.add('got');
+      }, 400);
+    }, ms);
   }
-
-  // 桌機上原站只佔中間一欄（#app），書籤要貼齊 #app 右緣而不是視窗右緣
   function placeBadge() {
     const a = document.getElementById('app')?.getBoundingClientRect();
     badge.style.right = a ? Math.max(0, Math.round(innerWidth - a.right)) + 'px' : '0';
   }
   addEventListener('resize', placeBadge);
-
   function renderBadge() {
     placeBadge();
     badge.hidden = !st.card;
-    badge.textContent = `集章 ${st.found.length}/${EGGS.length}`;
+    badge.textContent = `百合 ${st.found.length}/${N}`;
+    renderHandbook();
   }
 
   function openCard(msg) {
-    const slots = EGGS.map(e => {
-      const got = st.found.includes(e.id);
-      return `<div class="st-slot${got ? ' got' : ''}"><span class="st-mark">${got ? e.ch : '?'}</span><small>${got ? e.name : e.hint}</small></div>`;
-    }).join('');
-    const tail = done()
-      ? `<h3 style="margin:18px 0 0;font-size:17px">選一個稱號</h3>
-         <div class="st-titles">${TITLES.map((t, i) => `<label><input type="radio" name="stTitle" value="${i}"${i ? '' : ' checked'}> ${t}</label>`).join('')}</div>
-         <button class="st-act" id="stGen" type="button">產生圖卡</button><button class="st-act" id="stShare" type="button" hidden>分享 / 下載</button>
-         <img id="stPreview" alt="集章圖卡預覽" hidden><p class="st-msg" id="stNote"></p>`
-      : `<p class="st-msg" style="margin-top:14px">再找到 ${EGGS.length - st.found.length} 枚印章，就能產生專屬圖卡。</p>`;
-    dlg.innerHTML = `<h2>我的集章卡</h2><p class="st-msg">${msg || '群島各處藏著印章，找到就能蓋章。'}</p>
-      <div class="st-slots">${slots}</div>${tail}
-      <p style="display:flex;justify-content:space-between;margin:16px 0 0"><button class="st-ghost" id="stReset" type="button">清除進度（測試用）</button><button class="st-ghost" id="stClose" type="button">關閉</button></p>`;
-    dlg.querySelector('#stClose').onclick = () => dlg.close();
+    const lit = f => `${LILY}<span>${f.name}</span>`;
+    const slots = FLOWERS.map(f => f.id === fresh
+      ? `<div class="st-slot fresh"><span class="st-lw">${LILY.replace('<svg', '<svg class="st-gone"')}${LILY.replace('<svg', '<svg class="st-drop"')}</span><span class="st-lb"><span class="st-gone">？</span><span class="st-come">${f.name}</span></span></div>`
+      : `<div class="st-slot${has(f.id) ? ' got' : ''}">${has(f.id) ? lit(f) : `${LILY}<span>？</span>`}</div>`).join('');
+    const status = done() ? '點擊翻面，收下這束花' : `還差 ${N - st.found.length} 朵百合`;
+    dlg.innerHTML = `${msg ? `<p class="st-msg">${msg}</p>` : ''}
+      <div class="st-card${done() ? ' done' : ''}${done() && st.flipped ? ' flipped' : ''}" id="stCard"${done() ? ' role="button" tabindex="0" aria-label="翻面"' : ''}><div class="st-inner">
+        <section class="st-face st-front"><div class="st-head"><b>記憶群島｜集章卡</b><span class="st-no">${serial()}</span></div>
+          <div class="st-slots">${slots}</div><p class="st-status">${status}</p></section>
+        <section class="st-face st-back"${done() ? '' : ' hidden'}>${bouquetSVG()}<p>${BACK_TEXT[0]}<br>${BACK_TEXT[1]}<br>${BACK_TEXT[2]}</p><small>${serial()}</small></section>
+      </div></div>
+      <button class="st-act" id="stShare" type="button" hidden disabled>下載／分享這張圖卡</button>
+      <img id="stPreview" alt="集章圖卡" hidden><p id="stNote"></p>
+      <p style="display:flex;justify-content:space-between;margin:16px 0 0"><span><button class="st-ghost" id="stReset" type="button">清除進度（測試用）</button>${TEST && !done() ? ' <button class="st-ghost" id="stNext" type="button">點亮下一朵</button>' : ''}</span><button class="st-ghost" id="stClose" type="button">關閉</button></p>`;
+    dlg.querySelector('#stClose').onclick = closeCard;
+    const next = dlg.querySelector('#stNext');
+    if (next) next.onclick = () => { const f = FLOWERS.find(x => !has(x.id)); if (f.id === 'start') giveCard(false); else collect(f); openCard(); };
     dlg.querySelector('#stReset').onclick = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); };
-    if (done()) { dlg.querySelector('#stGen').onclick = generate; dlg.querySelector('#stShare').onclick = share; }
+    if (done()) {
+      const card = dlg.querySelector('#stCard');
+      const flip = () => {
+        st.flipped = !card.classList.contains('flipped'); save();
+        card.classList.toggle('flipped', st.flipped);
+        if (st.flipped) prepare();
+      };
+      card.onclick = flip;
+      card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+      dlg.querySelector('#stShare').onclick = share;
+      if (st.flipped) prepare();
+    }
+    fresh = null; // 新蓋的章只在下一次打開卡片時演一次
+    dlg.classList.remove('closing'); clearTimeout(closeCard.h);
     if (!dlg.open) dlg.showModal();
   }
 
+  // ---------- 收集 ----------
   function giveCard(fromIntro) {
     if (st.card) return;
-    st.card = true; save(); renderBadge();
-    if (fromIntro) setTimeout(() => openCard(`你獲得了一張集章卡！群島裡藏著 ${EGGS.length} 枚印章，集滿後可以產生專屬圖卡分享。右下角隨時可以查看進度。`), 900);
+    st.card = true;
+    if (!st.no) st.no = 1 + Math.floor(Math.random() * 999999);
+    if (!has('start')) { st.found.unshift('start'); fresh = 'start'; }
+    save(); renderBadge();
+    if (fromIntro) setTimeout(() => openCard(FLOWERS[0].msg + `｜已收集 ${st.found.length}／${N} 朵百合`), 900);
   }
-
-  // ---------- 印章 ----------
-  function styleEgg(b, got) {
-    // 44px：手機可點範圍的下限
-    const css = `${b.dataset.pos};box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;max-width:none;flex:none;margin:0;padding:0;`
-      + `border-radius:50%;font:700 19px/1 serif;display:grid;place-items:center;cursor:${got ? 'default' : 'pointer'};`
-      + `transform:rotate(-8deg);touch-action:manipulation;-webkit-tap-highlight-color:transparent;background-image:none;`
-      + (got ? 'background-color:#b33e20;color:#fff;border:2px solid #b33e20;'
-             // 米白底：深色地圖（#102E40）和米色內頁上都看得到
-             : 'background-color:#f7eedb;color:#b33e20;border:2px dashed #b33e20;box-shadow:0 0 0 2px #f7eedb66;');
-    // 原站大量 !important 按鈕樣式會蓋掉印章，所以全部加 !important；opacity 例外，否則呼吸動畫無效
-    b.style.cssText = css.split(';').filter(Boolean).map(d => d + ' !important').join(';') + `;opacity:${got ? 1 : .5}`;
-    if (b.dataset.pos.startsWith('display:block')) b.style.setProperty('margin', '24px auto', 'important');
-    // 手機沒有 hover，改用緩慢明暗呼吸提示「這裡可以點」；用 WAAPI 才能在 shadow DOM 裡動
-    b.getAnimations().forEach(a => a.cancel());
-    if (!got && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-      b.animate([{ opacity:.4 }, { opacity:.9 }, { opacity:.4 }], { duration:2600, iterations:Infinity });
-  }
-  function makeEgg(e) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = e.ch; b.dataset.stEgg = e.id; b.dataset.pos = e.pos;
-    b.setAttribute('aria-label', '隱藏的印章');
-    styleEgg(b, st.found.includes(e.id));
-    b.onpointerdown = ev => ev.stopPropagation(); // 避免被地圖拖曳吃掉
-    b.onclick = ev => { ev.stopPropagation(); collect(e, b); };
-    return b;
-  }
-  function collect(e, b) {
-    if (st.found.includes(e.id)) return;
-    giveCard(false); // 略過前導的讀者，找到第一枚時直接發卡
-    st.found.push(e.id);
+  function collect(f) {
+    if (has(f.id)) return;
+    giveCard(false); // 沒經過前導（例如從還原狀態直接進群島）的讀者，第一次收花時補發卡和啟程之花
+    st.found.push(f.id); fresh = f.id;
+    st.found.sort((a, b) => FLOWERS.findIndex(x => x.id === a) - FLOWERS.findIndex(x => x.id === b));
     if (done()) st.doneAt = Date.now();
-    save(); renderBadge(); styleEgg(b, true);
-    navigator.vibrate?.(40); // Android 震一下；iOS 不支援，自動略過
-    if (done()) { toast('集滿了！'); setTimeout(() => openCard('恭喜集滿全部印章！選一個稱號，產生你的專屬圖卡。'), 900); }
-    else toast(`蓋章！「${e.name}」 ${st.found.length}/${EGGS.length}`);
+    save(); renderBadge();
+    navigator.vibrate?.(40);
+    toast(done() ? `「${f.msg}」` : `「${f.msg}」｜已收集 ${st.found.length}／${N} 朵百合`, done() ? 5600 : 4200);
   }
 
-  // ponytail: 每 0.7 秒巡一次把印章補回去。原站常用 innerHTML 整塊重繪、展場又在 shadow DOM 裡，
-  // 輪詢比逐一掛 MutationObserver 簡單可靠；正式整合時可改成在各 render 函式結尾直接插入
-  function ensureEggs() {
-    for (const e of EGGS) {
-      const box = e.find();
-      if (!box || box.querySelector(`[data-st-egg="${e.id}"]`)) continue;
-      if (e.pos.startsWith('position:absolute') && getComputedStyle(box).position === 'static') box.style.position = 'relative';
-      box.append(makeEgg(e));
+  // 探索指南（展覽手冊 iframe 裡的 01 探索指南）放一個入口
+  function renderHandbook() {
+    const doc = document.getElementById('e02Frame')?.contentDocument;
+    const d = doc && [...doc.querySelectorAll('#eIndex details')].find(x => x.querySelector('summary')?.textContent.includes('探索指南'));
+    if (!d) return;
+    let b = d.querySelector('[data-st-open]');
+    if (!b) {
+      b = doc.createElement('button');
+      b.type = 'button'; b.dataset.stOpen = '';
+      b.style.cssText = 'display:block;margin:10px 0 4px;background:#b33e20;color:#fff;border:0;border-radius:4px;padding:10px 16px;font:inherit;cursor:pointer;min-height:44px';
+      b.onclick = () => openCard();
+      d.append(b);
+    }
+    b.hidden = !st.card;
+    b.textContent = done() ? '我的集章卡｜六朵百合已齊聚 ›' : `我的集章卡｜已收集 ${st.found.length}／${N} 朵百合 ›`;
+  }
+
+  // ponytail: 每 0.7 秒巡一次。原站常用 innerHTML 整塊重繪、展場在 shadow DOM 裡，輪詢比逐一掛 observer 簡單；
+  // 正式整合時可改成在各 render 函式結尾直接呼叫
+  function tick() {
+    renderHandbook();
+    // 見證之花：策展導讀走到最後一頁（下一步按鈕變成「群島 ›」）
+    if (!has('witness') && state?.scene === 'guide' && q('#guideNext')?.textContent.startsWith('群島')) collect(FLOWERS[1]);
+    // 主題島：捲到內容最後的偵測點，就算讀完
+    for (const f of FLOWERS) {
+      if (!f.end || has(f.id)) continue;
+      const box = f.end();
+      if (!box) continue;
+      let m = box.querySelector('[data-st-end]');
+      if (!m) { m = document.createElement('div'); m.dataset.stEnd = f.id; m.style.cssText = 'height:1px'; box.append(m); }
+      const r = m.getBoundingClientRect();
+      if (r.width && r.top < innerHeight && r.bottom > 0) collect(f);
     }
   }
-  setInterval(ensureEggs, 700);
+  setInterval(tick, 700);
 
-  // 前導（intro）結束、進入五島世界時發卡；正式影片改成 video 的 ended 事件
+  // 前導結束、進入五島世界時發卡（含第一朵啟程之花）
   const bridge = window.E02Bridge;
   if (bridge?.start) {
     const orig = bridge.start;
     bridge.start = function () { const r = orig.apply(this, arguments); giveCard(true); return r; };
   }
 
-  // ---------- 圖卡 ----------
-  function drawStamp(g, x, y, ch, label, rot) {
-    g.save(); g.translate(x, y); g.rotate(rot * Math.PI / 180);
-    g.strokeStyle = g.fillStyle = '#b33e20'; g.globalAlpha = .92;
-    g.lineWidth = 8; g.beginPath(); g.arc(0, 0, 105, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 88, 0, Math.PI * 2); g.stroke();
-    g.font = '700 100px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 0, 6);
-    g.restore();
-    g.fillStyle = '#4d4436'; g.font = '32px serif'; g.textAlign = 'center'; g.fillText(label, x, y + 152);
-  }
+  // ---------- 分享圖卡（背面） ----------
   async function drawCard() {
     await document.fonts.ready;
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
     const g = c.getContext('2d'), F = '"Noto Serif TC","Songti TC","PMingLiU",serif';
     g.fillStyle = '#102e40'; g.fillRect(0, 0, 1080, 1350);
-    g.fillStyle = '#f7eedb'; g.fillRect(50, 50, 980, 1250);
-    g.strokeStyle = '#b7a689'; g.lineWidth = 3; g.strokeRect(70, 70, 940, 1210);
-    g.textAlign = 'center'; g.fillStyle = '#211e1a';
-    g.font = `700 92px ${F}`; g.fillText('記憶群島', 540, 200);
-    g.font = `36px ${F}`; g.fillStyle = '#655c4d'; g.fillText('二二八事件 80 週年', 540, 260);
-    const t = TITLES[+(dlg.querySelector('input[name=stTitle]:checked')?.value || 0)] || TITLES[0];
-    g.font = `700 64px ${F}`; g.fillStyle = '#b33e20'; g.fillText(t, 540, 380);
-    st.found.forEach((id, i) => { // 依讀者找到的順序排，每張卡略有不同
-      const e = EGGS.find(x => x.id === id);
-      drawStamp(g, 220 + (i % 3) * 320, 590 + Math.floor(i / 3) * 330, e.ch, e.name, (i * 37 % 21) - 10);
-    });
-    const d = new Date(st.doneAt || Date.now()), p = n => String(n).padStart(2, '0');
-    g.fillStyle = '#211e1a'; g.font = `34px ${F}`; g.fillText(`${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} 集滿全部印章`, 540, 1180);
-    g.fillStyle = '#655c4d'; g.font = `28px ${F}`; g.fillText(SITE, 540, 1236);
+    g.strokeStyle = '#f7eedb66'; g.lineWidth = 3; g.strokeRect(50, 50, 980, 1250);
+    g.textAlign = 'center'; g.fillStyle = '#f7eedb';
+    g.font = `700 80px ${F}`; g.fillText('記憶群島', 540, 180);
+    g.font = `32px ${F}`; g.fillStyle = '#d8c9a7'; g.fillText('1947 — 2027 · 二二八80週年', 540, 236);
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bouquetSVG(600, 720));
+    await img.decode();
+    g.drawImage(img, 290, 270, 500, 600);
+    g.fillStyle = '#f7eedb'; g.font = `40px ${F}`;
+    BACK_TEXT.forEach((t, i) => g.fillText(t, 540, 960 + i * 64));
+    g.fillStyle = '#d8c9a7'; g.font = `28px ${F}`;
+    g.fillText(`${serial()}　·　${SITE}`, 540, 1240);
     return c;
   }
   let file = null, fileUrl = '';
-  async function generate() {
-    const c = await drawCard();
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    file = new File([blob], '228-80-stamp-card.png', { type:'image/png' });
-    URL.revokeObjectURL(fileUrl); fileUrl = URL.createObjectURL(blob);
-    // 預覽用 data URL：LINE、FB 內建瀏覽器長按 blob 圖常存不了，data URL 比較穩
-    const img = dlg.querySelector('#stPreview'); img.src = c.toDataURL('image/png'); img.hidden = false;
-    const canShare = navigator.canShare?.({ files:[file] });
-    const btn = dlg.querySelector('#stShare'); btn.hidden = false; btn.textContent = canShare ? '分享' : '下載圖卡';
-    dlg.querySelector('#stNote').textContent = canShare
-      ? '按「分享」可直接傳到 LINE、IG、FB 等 App。'
-      : '這個瀏覽器不能直接分享圖片。請長按上方圖卡儲存，或在 Safari、Chrome 開啟本頁再分享。';
-    img.scrollIntoView({ behavior:'smooth', block:'center' });
+  async function prepare() {
+    const btn = dlg.querySelector('#stShare'); btn.hidden = false;
+    if (!file) {
+      const c = await drawCard();
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      file = new File([blob], '228-80-lily-card.png', { type:'image/png' });
+      fileUrl = URL.createObjectURL(blob);
+      prepare.dataUrl = c.toDataURL('image/png');
+    }
+    btn.disabled = false;
+    if (!navigator.canShare?.({ files:[file] })) {
+      // LINE、FB 內建瀏覽器常不能分享也不能下載：給一張可長按儲存的圖（data URL 比 blob 穩）
+      const img = dlg.querySelector('#stPreview'); img.src = prepare.dataUrl; img.hidden = false;
+      dlg.querySelector('#stNote').textContent = '若下載沒有反應，請長按上方圖卡儲存。';
+    }
   }
-  // 圖檔先產生好，按分享時同步呼叫 navigator.share，Safari 才會認定是使用者操作
+  // 圖檔先產生好，按下時同步呼叫 navigator.share，Safari 才會認定是使用者操作
   function share() {
     if (!file) return;
     if (navigator.canShare?.({ files:[file] })) {
-      navigator.share({ files:[file], title:'記憶群島', text:`我集滿了記憶群島的印章！ https://${SITE}` }).catch(() => {});
+      navigator.share({ files:[file], title:'記憶群島', text:`我完成了228記憶群島之旅，邀請你一起見證。 https://${SITE}` }).catch(() => {});
     } else {
       Object.assign(document.createElement('a'), { href:fileUrl, download:file.name }).click();
     }
