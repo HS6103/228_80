@@ -808,7 +808,7 @@ go('intro'); // RC1 reader build: designer-only studio initialization disabled.
 .st-face{position:absolute;inset:0;box-sizing:border-box;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:8px;background:#fffaf0;border:1px solid #d8c9a7;padding:16px;display:flex;flex-direction:column;overflow:hidden}
 .st-back{transform:rotateY(180deg);align-items:center;text-align:center;background:#102e40;color:#f7eedb;border-color:#102e40}
 .st-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #d8c9a7;padding-bottom:8px;margin-bottom:12px}
-.st-head b{font-size:19px}.st-no{font:600 13px/1 ui-monospace,monospace;letter-spacing:.08em;color:#b33e20}
+.st-head b{font-size:19px}
 .st-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}
 .st-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px dashed #cdbf9f;border-radius:6px;font-size:13px;color:#9e8f76}
 .st-slot svg{width:62%;max-width:72px;opacity:.35;filter:grayscale(1)}
@@ -845,20 +845,20 @@ go('intro'); // RC1 reader build: designer-only studio initialization disabled.
 .st-ghost{background:none;border:1px solid #9e8f76;color:#4d4436;border-radius:4px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
 #stPreview{display:block;width:100%;max-width:320px;margin:12px auto 0;border-radius:4px;box-shadow:0 4px 14px #0003}
 #stNote{font-size:13px;color:#4d4436;text-align:center;margin:8px 0 0}
+#stRestart{display:block;margin:10px auto 0}
 </style>
 <script>
 (() => {
   const q = s => document.querySelector(s);
-  const theme = id => q(`#themeHost[data-theme="${id}"]`)?.shadowRoot?.querySelector('#view');
-  // 6 朵百合，順序即卡面空位順序。end() 回傳「讀到最後」要放偵測點的容器；start 由前導結束觸發
+  // 6 朵百合，順序即卡面空位順序。island：在哪座主題島讀完一則內容；start 由前導結束觸發
   const FLOWERS = [
     { id:'start',   name:'啟程', msg:'你已拾起第一朵『啟程之花』。\n記憶島嶼裡還散落著五朵百合。走完每一段故事，集滿六朵，為群島翻開80年後的紀念花束吧！集章卡已為你收進『探索指南』，旅途中隨時都能查看進度。' },
     { id:'witness', name:'見證', msg:'謝謝你停下來，直視這段曾被抹去的時間。' },
-    { id:'think',   name:'思辨', msg:'在不同說法與脈絡之間，謝謝你願意一起對照、慢慢理解。', end:() => theme('version') },
-    { id:'youth',   name:'青春', msg:'那些未竟的青春，因為你的傾聽而沒有被留在原地。', end:() => theme('school') },
-    { id:'watch',   name:'守望', msg:'每個被唸出口的名字，都在時間裡重新有了重量。', end:() => theme('people') },
+    { id:'think',   name:'思辨', msg:'在不同說法與脈絡之間，謝謝你願意一起對照、慢慢理解。', island:'version' },
+    { id:'youth',   name:'青春', msg:'那些未竟的青春，因為你的傾聽而沒有被留在原地。', island:'school' },
+    { id:'watch',   name:'守望', msg:'每個被唸出口的名字，都在時間裡重新有了重量。', island:'people' },
     // ponytail: 228故事島（memory）在 V19 被原作者隱藏，入口開放前這朵拿不到；開放後自動生效
-    { id:'live',    name:'共生', msg:'六朵百合已齊聚。回到『探索指南』，翻開這束屬於80年後的紀念花束。', end:() => theme('memory') },
+    { id:'live',    name:'共生', msg:'六朵百合已齊聚。回到『探索指南』，翻開這束屬於80年後的紀念花束。', island:'memory' },
   ];
   const N = FLOWERS.length;
   const KEY = '228_80_lilies';
@@ -875,19 +875,18 @@ go('intro'); // RC1 reader build: designer-only studio initialization disabled.
       return {
         card: s.card === true,
         found: Array.isArray(s.found) ? [...new Set(s.found.filter(id => ok.has(id)))] : [],
-        no: Number.isInteger(s.no) && s.no > 0 && s.no < 1e6 ? s.no : null,
         flipped: s.flipped === true,
         doneAt: Number.isFinite(s.doneAt) ? s.doneAt : null,
       };
-    } catch { return { card:false, found:[], no:null, flipped:false, doneAt:null }; }
+    } catch { return { card:false, found:[], flipped:false, doneAt:null }; }
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
   let st = load();
   let fresh = null; // 最新蓋上、還沒在卡片上演過蓋章動畫的那朵
   const has = id => st.found.includes(id);
   const done = () => st.found.length === N;
-  // ponytail: 沒有後端，編號是隨機 6 碼而非真正的流水號；要真流水號得接計數 API
-  const serial = () => 'NO. ' + String(st.no).padStart(6, '0');
+  // 卡上印「獻花日」：分享（產生圖卡）當天的日期，以讀者手機時間為準
+  const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`; };
 
   // ---------- 百合 ----------
   const lilyG = (fill, stroke) =>
@@ -961,22 +960,30 @@ go('intro'); // RC1 reader build: designer-only studio initialization disabled.
     const status = done() ? '點擊翻面，收下這束花' : `還差 ${N - st.found.length} 朵百合`;
     dlg.innerHTML = `${msg ? `<p class="st-msg">${msg}</p>` : ''}
       <div class="st-card${done() ? ' done' : ''}${done() && st.flipped ? ' flipped' : ''}" id="stCard"${done() ? ' role="button" tabindex="0" aria-label="翻面"' : ''}><div class="st-inner">
-        <section class="st-face st-front"><div class="st-head"><b>記憶群島｜集章卡</b><span class="st-no">${serial()}</span></div>
+        <section class="st-face st-front"><div class="st-head"><b>記憶群島｜集章卡</b></div>
           <div class="st-slots">${slots}</div><p class="st-status">${status}</p></section>
-        <section class="st-face st-back"${done() ? '' : ' hidden'}>${bouquetSVG()}<p>${BACK_TEXT[0]}<br>${BACK_TEXT[1]}<br>${BACK_TEXT[2]}</p><small>${serial()}</small></section>
+        <section class="st-face st-back"${done() ? '' : ' hidden'}>${bouquetSVG()}<p>${BACK_TEXT[0]}<br>${BACK_TEXT[1]}<br>${BACK_TEXT[2]}</p><small>${today()} 獻上這束花</small></section>
       </div></div>
-      <button class="st-act" id="stShare" type="button" hidden disabled>下載／分享這張圖卡</button>
+      <button class="st-act" id="stShare" type="button" hidden disabled>下載／分享這張圖卡</button>${done() ? `<button class="st-ghost" id="stRestart" type="button"${st.flipped ? '' : ' hidden'}>重新啟程</button>` : ''}
       <img id="stPreview" alt="集章圖卡" hidden><p id="stNote"></p>
-      <p style="display:flex;justify-content:space-between;margin:16px 0 0"><span><button class="st-ghost" id="stReset" type="button">清除進度（測試用）</button>${TEST && !done() ? ' <button class="st-ghost" id="stNext" type="button">點亮下一朵</button>' : ''}</span><button class="st-ghost" id="stClose" type="button">關閉</button></p>`;
+      <p style="display:flex;justify-content:space-between;margin:16px 0 0"><span>${TEST ? '<button class="st-ghost" id="stReset" type="button">清除進度（測試用）</button>' : ''}${TEST && !done() ? ' <button class="st-ghost" id="stNext" type="button">點亮下一朵</button>' : ''}</span><button class="st-ghost" id="stClose" type="button">關閉</button></p>`;
     dlg.querySelector('#stClose').onclick = closeCard;
     const next = dlg.querySelector('#stNext');
     if (next) next.onclick = () => { const f = FLOWERS.find(x => !has(x.id)); if (f.id === 'start') giveCard(false); else collect(f); openCard(); };
-    dlg.querySelector('#stReset').onclick = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); };
+    const reset = dlg.querySelector('#stReset');
+    if (reset) reset.onclick = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); };
+    const restart = dlg.querySelector('#stRestart');
+    if (restart) restart.onclick = () => {
+      if (!confirm('重新啟程會清空這張集章卡，回到序章重新開始。\n請先下載或分享你的花束圖卡。確定要重新開始嗎？')) return;
+      try { localStorage.removeItem(KEY); } catch {}
+      location.reload();
+    };
     if (done()) {
       const card = dlg.querySelector('#stCard');
       const flip = () => {
         st.flipped = !card.classList.contains('flipped'); save();
         card.classList.toggle('flipped', st.flipped);
+        dlg.querySelector('#stRestart').hidden = dlg.querySelector('#stShare').hidden = !st.flipped;
         if (st.flipped) prepare();
       };
       card.onclick = flip;
@@ -993,7 +1000,6 @@ go('intro'); // RC1 reader build: designer-only studio initialization disabled.
   function giveCard(fromIntro) {
     if (st.card) return;
     st.card = true;
-    if (!st.no) st.no = 1 + Math.floor(Math.random() * 999999);
     if (!has('start')) { st.found.unshift('start'); fresh = 'start'; }
     save(); renderBadge();
     if (fromIntro) setTimeout(() => openCard(FLOWERS[0].msg + `｜已收集 ${st.found.length}／${N} 朵百合`), 900);
@@ -1032,16 +1038,18 @@ go('intro'); // RC1 reader build: designer-only studio initialization disabled.
     renderHandbook();
     // 見證之花：策展導讀走到最後一頁（下一步按鈕變成「群島 ›」）
     if (!has('witness') && state?.scene === 'guide' && q('#guideNext')?.textContent.startsWith('群島')) collect(FLOWERS[1]);
-    // 主題島：捲到內容最後的偵測點，就算讀完
-    for (const f of FLOWERS) {
-      if (!f.end || has(f.id)) continue;
-      const box = f.end();
-      if (!box) continue;
-      let m = box.querySelector('[data-st-end]');
-      if (!m) { m = document.createElement('div'); m.dataset.stEnd = f.id; m.style.cssText = 'height:1px'; box.append(m); }
-      const r = m.getBoundingClientRect();
-      if (r.width && r.top < innerHeight && r.bottom > 0) collect(f);
-    }
+    // 主題島：入口頁只是選單不算，要點進一則內容（data-v17-mode 變成 read / story）讀到最後
+    const host = q('#themeHost'), v = host?.shadowRoot?.querySelector('#view');
+    const f = state?.scene === 'preview' && v && FLOWERS.find(x => x.island === host.dataset.theme);
+    if (!f || has(f.id) || !host.dataset.v17Mode || host.dataset.v17Mode === 'entry') return;
+    // 翻頁式（版本島的閱讀器有「1 / 2」頁碼）：翻到最後一頁
+    const pg = [...v.querySelectorAll('.v18-reader span')].map(s => s.textContent.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/)).find(Boolean);
+    if (pg) { if (pg[1] === pg[2]) collect(f); return; }
+    // 捲動式：內容最後的偵測點進入可視範圍（內容不夠長、不用捲時，打開就算看到最後）
+    let m = v.querySelector('[data-st-end]');
+    if (!m) { m = document.createElement('div'); m.dataset.stEnd = ''; m.style.cssText = 'height:1px'; v.append(m); }
+    const r = m.getBoundingClientRect(), b = v.getBoundingClientRect();
+    if (r.width && r.top <= Math.min(b.bottom, innerHeight) + 2 && r.bottom >= b.top) collect(f);
   }
   setInterval(tick, 700);
 
@@ -1069,17 +1077,17 @@ go('intro'); // RC1 reader build: designer-only studio initialization disabled.
     g.fillStyle = '#f7eedb'; g.font = `40px ${F}`;
     BACK_TEXT.forEach((t, i) => g.fillText(t, 540, 960 + i * 64));
     g.fillStyle = '#d8c9a7'; g.font = `28px ${F}`;
-    g.fillText(`${serial()}　·　${SITE}`, 540, 1240);
+    g.fillText(`${today()} 獻上這束花　·　${SITE}`, 540, 1240);
     return c;
   }
   let file = null, fileUrl = '';
   async function prepare() {
     const btn = dlg.querySelector('#stShare'); btn.hidden = false;
-    if (!file) {
+    if (!file || file.day !== today()) {
       const c = await drawCard();
       const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-      file = new File([blob], '228-80-lily-card.png', { type:'image/png' });
-      fileUrl = URL.createObjectURL(blob);
+      file = new File([blob], '228-80-lily-card.png', { type:'image/png' }); file.day = today();
+      URL.revokeObjectURL(fileUrl); fileUrl = URL.createObjectURL(blob);
       prepare.dataUrl = c.toDataURL('image/png');
     }
     btn.disabled = false;
